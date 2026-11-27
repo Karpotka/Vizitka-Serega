@@ -26,7 +26,7 @@ function go(index) {
 }
 
 function fitText() {
-  document.querySelectorAll(".box[data-autofit='1']").forEach((box) => {
+  document.querySelectorAll(".box[data-autofit='1'], .cover-credits[data-autofit='1']").forEach((box) => {
     const inner = box.querySelector(".inner");
     const max = parseFloat(box.dataset.max);
     let low = 0.35;
@@ -69,7 +69,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("click", (event) => {
-  const video = event.target.closest(".media video");
+  const video = event.target.closest(".slide video");
   if (!video) return;
   if (video.paused) {
     document.querySelectorAll("video").forEach((other) => {

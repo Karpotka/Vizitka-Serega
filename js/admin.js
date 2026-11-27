@@ -149,21 +149,18 @@ function renderPage(page) {
       slide.append(media);
     });
   } else {
-    const title = document.createElement("div");
-    title.className = "box anchor-ctr align-ctr";
-    title.dataset.autofit = "0";
-    title.dataset.max = "6.944";
-    title.style.cssText = "left:7.5%;top:0.6%;width:85%;height:33.15%";
-    title.innerHTML = `<div class="inner" style="font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-weight:400;font-size:6.944cqh"><p>${linkify(page.title || "")}</p></div>`;
+    slide.className = "slide cover";
+    const title = document.createElement("h2");
+    title.className = "cover-title";
+    title.innerHTML = linkify(page.title || "");
     slide.append(title);
     if (page.lines.length) {
       const credits = document.createElement("div");
-      credits.className = "box anchor-ctr align-l nowrap";
+      credits.className = "cover-credits";
       credits.dataset.autofit = "1";
-      credits.dataset.max = "2.222";
-      credits.style.cssText = "left:4.9%;top:58%;width:78%;height:34%";
+      credits.dataset.max = "2";
       const rows = page.lines.map((line) => `<p>${linkify(line)}</p>`).join("");
-      credits.innerHTML = `<div class="inner" style="font-family:'Helvetica Neue', Helvetica, Arial, sans-serif;font-weight:300;font-size:2.222cqh">${rows}</div>`;
+      credits.innerHTML = `<div class="inner">${rows}</div>`;
       slide.append(credits);
     }
   }
