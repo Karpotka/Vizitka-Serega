@@ -17,6 +17,26 @@ function currentIndex() {
 function updateCount() {
   const frames = getFrames();
   count.textContent = `${Math.min(currentIndex() + 1, frames.length)} / ${frames.length}`;
+  syncVideos();
+}
+
+function syncVideos() {
+  const active = getFrames()[currentIndex()];
+  document.querySelectorAll("main video").forEach((video) => {
+    const onScreen = Boolean(active && active.contains(video));
+    if (!onScreen) {
+      video.pause();
+      delete video.dataset.hold;
+      return;
+    }
+    if (video.dataset.hold === "1") return;
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    if (!video.paused) return;
+    video.preload = "auto";
+    video.play().catch(() => {});
+  });
 }
 
 function go(index) {
@@ -72,12 +92,11 @@ document.addEventListener("click", (event) => {
   const video = event.target.closest(".slide video");
   if (!video) return;
   if (video.paused) {
-    document.querySelectorAll("video").forEach((other) => {
-      if (other !== video) other.pause();
-    });
-    video.controls = true;
-    video.play();
+    delete video.dataset.hold;
+    video.muted = false;
+    video.play().catch(() => {});
   } else {
+    video.dataset.hold = "1";
     video.pause();
   }
 });
