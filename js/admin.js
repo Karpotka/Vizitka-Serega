@@ -1,6 +1,7 @@
 const menuButton = document.querySelector("#menu-open");
 const menu = document.querySelector("#site-menu");
 const contacts = document.querySelector("#contacts");
+const career = document.querySelector("#career");
 const shell = document.createElement("div");
 shell.innerHTML = `
   <div class="admin" hidden>
@@ -272,17 +273,38 @@ function setMenu(open) {
 function showView(name) {
   setMenu(false);
   contacts.hidden = name !== "contacts";
+  career.hidden = name !== "career";
   panel.hidden = name !== "account";
   document.body.classList.toggle("view-contacts", name === "contacts");
+  document.body.classList.toggle("view-career", name === "career");
   document.body.classList.toggle("view-account", name === "account");
   lockAccount();
+  if (name === "career") career.scrollTop = 0;
   if (name === "home") {
     document.querySelector("#s1")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   if (name === "account") loginForm.querySelector("input")?.focus();
 }
 
-menuButton.addEventListener("click", () => setMenu(menu.hidden));
+const accountButton = menu.querySelector("[data-view='account']");
+accountButton.hidden = true;
+
+let menuPresses = 0;
+let menuPressTimer = 0;
+
+menuButton.addEventListener("click", () => {
+  menuPresses += 1;
+  window.clearTimeout(menuPressTimer);
+  if (menuPresses >= 3) {
+    accountButton.hidden = false;
+    menuPresses = 0;
+  } else {
+    menuPressTimer = window.setTimeout(() => {
+      menuPresses = 0;
+    }, 8000);
+  }
+  setMenu(menu.hidden);
+});
 menu.querySelectorAll("[data-view]").forEach((button) => {
   button.addEventListener("click", () => showView(button.dataset.view));
 });

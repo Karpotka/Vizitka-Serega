@@ -260,12 +260,14 @@ body:hover .pager,
 
 body.menu-open,
 body.view-contacts,
+body.view-career,
 body.view-account {
   overflow: hidden;
 }
 
 body.menu-open .pager,
 body.view-contacts .pager,
+body.view-career .pager,
 body.view-account .pager {
   display: none;
 }
@@ -311,13 +313,18 @@ body.view-account .pager {
   z-index: 30;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   gap: 8px;
   padding: 12vh 10vw;
+  overflow: auto;
   background: #000;
 }
 
 .site-menu[hidden] {
+  display: none;
+}
+
+.site-menu button[hidden] {
   display: none;
 }
 
@@ -326,14 +333,165 @@ body.view-account .pager {
   border: 0;
   background: transparent;
   color: #fff;
-  font: 300 clamp(42px, 7vw, 88px) / 1.05 "Helvetica Neue", Helvetica, Arial, sans-serif;
-  letter-spacing: -0.04em;
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 300;
+  font-style: normal;
+  font-size: clamp(42px, 7vw, 88px);
+  line-height: 1;
+  letter-spacing: normal;
   text-align: left;
   cursor: pointer;
 }
 
 .site-menu button:hover {
   opacity: 0.55;
+}
+
+.career-page {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: auto;
+  padding: 12vh 10vw 14vh;
+  background: #000;
+  color: #fff;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 300;
+}
+
+.career-page[hidden] {
+  display: none;
+}
+
+.career-page .eyebrow {
+  margin: 0 0 28px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.career-page h1 {
+  margin: 0;
+  font-size: clamp(48px, 8vw, 104px);
+  font-weight: 300;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+}
+
+.career-page .role {
+  margin: 18px 0 0;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 18px;
+}
+
+.career-page .where {
+  max-width: 46rem;
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.career-page a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.career-page a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.career-page .lead,
+.career-page article,
+.career-page .plain,
+.career-page .facts {
+  max-width: 46rem;
+}
+
+.career-page .lead {
+  margin: 42px 0 0;
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 1.45;
+}
+
+.career-page h2 {
+  margin: 64px 0 28px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.career-page article {
+  margin: 0 0 36px;
+}
+
+.career-page h3 {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.career-page .meta,
+.career-page .plain,
+.career-page li,
+.career-page dd {
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.career-page .meta {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.career-page article .meta + .meta {
+  margin-top: 4px;
+}
+
+.career-page ul {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.career-page article p:not(.meta) {
+  margin: 16px 0 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.career-page .plain {
+  margin: 0;
+}
+
+.career-page .facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 28px 40px;
+  margin: 0;
+}
+
+.career-page dt {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.career-page dd {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .contacts-page {
