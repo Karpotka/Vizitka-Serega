@@ -23,7 +23,9 @@ function updateCount() {
 function syncVideos() {
   const active = getFrames()[currentIndex()];
   document.querySelectorAll("main video").forEach((video) => {
-    const onScreen = Boolean(active && active.contains(video));
+    const carousel = video.closest(".carousel");
+    const visibleItem = !carousel || video.classList.contains("is-active");
+    const onScreen = Boolean(active && active.contains(video) && visibleItem);
     if (!onScreen) {
       video.pause();
       delete video.dataset.hold;
@@ -66,6 +68,47 @@ function fitText() {
     inner.style.fontSize = `${best}cqh`;
   });
 }
+
+function showCarousel(carousel, index) {
+  const items = [...carousel.querySelectorAll(".carousel-stage > *")];
+  if (!items.length) return;
+  const next = (index + items.length) % items.length;
+  items.forEach((item, i) => {
+    const on = i === next;
+    item.classList.toggle("is-active", on);
+    if (item.tagName === "VIDEO" && !on) item.pause();
+  });
+  carousel.dataset.index = String(next);
+  const label = carousel.querySelector(".carousel-count");
+  if (label) label.textContent = `${next + 1} / ${items.length}`;
+  syncVideos();
+}
+
+document.querySelectorAll(".carousel").forEach((carousel) => {
+  showCarousel(carousel, 0);
+  carousel.querySelector(".carousel-prev")?.addEventListener("click", () => {
+    showCarousel(carousel, Number(carousel.dataset.index) - 1);
+  });
+  carousel.querySelector(".carousel-next")?.addEventListener("click", () => {
+    showCarousel(carousel, Number(carousel.dataset.index) + 1);
+  });
+  let startX = 0;
+  carousel.addEventListener("pointerdown", (event) => {
+    if (event.target.closest("button, a, video")) return;
+    startX = event.clientX;
+    carousel.dataset.drag = "1";
+  });
+  carousel.addEventListener("pointerup", (event) => {
+    if (carousel.dataset.drag !== "1") return;
+    delete carousel.dataset.drag;
+    const delta = event.clientX - startX;
+    if (Math.abs(delta) < 40) return;
+    showCarousel(carousel, Number(carousel.dataset.index) + (delta < 0 ? 1 : -1));
+  });
+  carousel.addEventListener("pointercancel", () => {
+    delete carousel.dataset.drag;
+  });
+});
 
 document.querySelector("#prev").addEventListener("click", () => go(currentIndex() - 1));
 document.querySelector("#next").addEventListener("click", () => go(currentIndex() + 1));

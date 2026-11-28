@@ -190,6 +190,81 @@ body {
   cursor: pointer;
 }
 
+.carousel {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.carousel-stage {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.carousel-stage > :not(.is-active) {
+  display: none;
+}
+
+.carousel-stage > .is-active {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.carousel-stage video.is-active {
+  cursor: pointer;
+}
+
+.carousel button {
+  grid-row: 1;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 300;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.carousel-prev {
+  grid-column: 1;
+}
+
+.carousel-next {
+  grid-column: 3;
+}
+
+.carousel button:hover {
+  opacity: 0.55;
+}
+
+.carousel-count {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 8px 0 0;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 1.7cqh;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+}
+
 .cover-credits {
   flex: 0 0 auto;
   align-self: stretch;
