@@ -28,13 +28,15 @@ function syncVideos() {
     const onScreen = Boolean(active && active.contains(video) && visibleItem);
     if (!onScreen) {
       video.pause();
+      video.muted = true;
       delete video.dataset.hold;
+      delete video.dataset.sound;
       return;
     }
     if (video.dataset.hold === "1") return;
-    video.muted = true;
     video.loop = true;
     video.playsInline = true;
+    if (video.dataset.sound !== "1") video.muted = true;
     if (!video.paused) return;
     video.preload = "auto";
     video.play().catch(() => {});
@@ -134,14 +136,16 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("click", (event) => {
   const video = event.target.closest(".slide video");
   if (!video) return;
-  if (video.paused) {
+  if (video.muted || video.paused) {
     delete video.dataset.hold;
+    video.dataset.sound = "1";
     video.muted = false;
-    video.play().catch(() => {});
-  } else {
-    video.dataset.hold = "1";
-    video.pause();
+    const play = video.play();
+    if (play) play.catch(() => {});
+    return;
   }
+  video.dataset.hold = "1";
+  video.pause();
 });
 
 function openHash() {
