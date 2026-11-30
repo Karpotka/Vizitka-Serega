@@ -55,10 +55,11 @@ function syncVideos() {
     const frame = video.closest(".frame");
     const frameIndex = frames.indexOf(frame);
     const clip = Boolean(video.dataset.youtube);
+    const live = clip || video.dataset.live === "1";
     const carousel = video.closest(".carousel");
     const visibleItem = !carousel || video.classList.contains("is-active");
     const onScreen = Boolean(active && frame === active && visibleItem);
-    const keep = onScreen || (clip && visibleItem && Math.abs(frameIndex - index) <= 1);
+    const keep = onScreen || (live && visibleItem && Math.abs(frameIndex - index) <= 1);
     if (!keep) {
       video.muted = true;
       delete video.dataset.hold;
@@ -78,7 +79,7 @@ function syncVideos() {
     if (video.dataset.hold === "1") return;
     video.loop = true;
     video.playsInline = true;
-    if (clip) video.muted = !audioUnlocked;
+    if (live) video.muted = !audioUnlocked;
     else if (video.dataset.sound !== "1") video.muted = true;
     if (!video.paused) return;
     const play = video.play();
