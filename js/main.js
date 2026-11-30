@@ -36,10 +36,18 @@ function syncVideos() {
     if (video.dataset.hold === "1") return;
     video.loop = true;
     video.playsInline = true;
-    if (video.dataset.sound !== "1") video.muted = true;
+    const clip = Boolean(video.dataset.youtube);
+    if (clip) video.muted = false;
+    else if (video.dataset.sound !== "1") video.muted = true;
     if (!video.paused) return;
     video.preload = "auto";
-    video.play().catch(() => {});
+    const play = video.play();
+    if (!play) return;
+    play.catch(() => {
+      if (!clip) return;
+      video.muted = true;
+      video.play().catch(() => {});
+    });
   });
 }
 
@@ -73,26 +81,35 @@ function fitText() {
 
 function showCarousel(carousel, index) {
   const items = [...carousel.querySelectorAll(".carousel-stage > *")];
-  if (!items.length) return;
-  const next = (index + items.length) % items.length;
+  const count = items.length;
+  if (!count) return;
+  const pages = Math.ceil(count / 2);
+  let page = Math.floor(index / 2) % pages;
+  if (page < 0) page += pages;
+  const start = page * 2;
   items.forEach((item, i) => {
-    const on = i === next;
+    const on = i === start || i === start + 1;
     item.classList.toggle("is-active", on);
     if (item.tagName === "VIDEO" && !on) item.pause();
   });
-  carousel.dataset.index = String(next);
+  carousel.dataset.index = String(start);
+  const visible = Math.min(2, count - start);
+  carousel.querySelector(".carousel-stage")?.classList.toggle("is-single", visible < 2);
   const label = carousel.querySelector(".carousel-count");
-  if (label) label.textContent = `${next + 1} / ${items.length}`;
+  if (label) {
+    const end = start + visible;
+    label.textContent = visible === 1 ? `${end} / ${count}` : `${start + 1}–${end} / ${count}`;
+  }
   syncVideos();
 }
 
 document.querySelectorAll(".carousel").forEach((carousel) => {
   showCarousel(carousel, 0);
   carousel.querySelector(".carousel-prev")?.addEventListener("click", () => {
-    showCarousel(carousel, Number(carousel.dataset.index) - 1);
+    showCarousel(carousel, Number(carousel.dataset.index) - 2);
   });
   carousel.querySelector(".carousel-next")?.addEventListener("click", () => {
-    showCarousel(carousel, Number(carousel.dataset.index) + 1);
+    showCarousel(carousel, Number(carousel.dataset.index) + 2);
   });
   let startX = 0;
   carousel.addEventListener("pointerdown", (event) => {
@@ -105,7 +122,7 @@ document.querySelectorAll(".carousel").forEach((carousel) => {
     delete carousel.dataset.drag;
     const delta = event.clientX - startX;
     if (Math.abs(delta) < 40) return;
-    showCarousel(carousel, Number(carousel.dataset.index) + (delta < 0 ? 1 : -1));
+    showCarousel(carousel, Number(carousel.dataset.index) + (delta < 0 ? 2 : -2));
   });
   carousel.addEventListener("pointercancel", () => {
     delete carousel.dataset.drag;
@@ -133,9 +150,15 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+document.addEventListener("pointerdown", () => syncVideos(), { once: true });
+
 document.addEventListener("click", (event) => {
   const video = event.target.closest(".slide video");
   if (!video) return;
+  if (video.dataset.youtube) {
+    window.open(video.dataset.youtube, "_blank", "noopener");
+    return;
+  }
   if (video.muted || video.paused) {
     delete video.dataset.hold;
     video.dataset.sound = "1";

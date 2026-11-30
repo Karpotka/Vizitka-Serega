@@ -152,9 +152,59 @@ body {
   background: #000;
 }
 
-.cover-photos.n1 img,
-.cover-photos.n1 video {
+.cover-photos.n1 img {
   max-width: 38%;
+}
+
+.cover-photos.n1 video {
+  width: auto;
+  height: 100%;
+  max-width: 92%;
+  max-height: 100%;
+}
+
+.clip-crop {
+  --inset: 0.14;
+  aspect-ratio: calc((1 - var(--inset) * 2) * 1280 / 576);
+  width: auto;
+  height: auto;
+  max-width: 92%;
+  max-height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cover-photos.n1 .clip-crop video {
+  width: calc(100% / (1 - var(--inset) * 2));
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
+  cursor: pointer;
+}
+
+.cover-photos a {
+  display: flex;
+  flex: 1 1 auto;
+  width: auto;
+  max-width: 92%;
+  height: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.cover-photos a img,
+.cover-photos.n1 a img {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .cover-photos.n3 img,
@@ -219,9 +269,14 @@ body {
   display: block;
   height: 100%;
   width: auto;
-  max-width: 100%;
-  max-height: 100%;
+  max-width: 48%;
+  flex: 1 1 0;
   object-fit: contain;
+}
+
+.carousel-stage.is-single > .is-active {
+  max-width: 72%;
+  flex: 0 1 auto;
 }
 
 .carousel-stage video.is-active {
@@ -287,6 +342,23 @@ body {
 .cover-credits p {
   margin: 0;
   white-space: nowrap;
+}
+
+.cover-credits.full {
+  max-height: none;
+  font-size: 1.15cqh;
+  line-height: 1.28;
+}
+
+.cover-credits.full .inner {
+  width: 100%;
+  columns: 2;
+  column-gap: 3%;
+}
+
+.cover-credits.full p {
+  break-inside: avoid;
+  white-space: normal;
 }
 
 .pager {
@@ -787,4 +859,40 @@ body.view-account .pager {
   width: 64px;
   height: 80px;
   object-fit: cover;
+}
+
+@media (max-width: 820px) {
+  .slide {
+    width: 100vw;
+    height: 100dvh;
+    aspect-ratio: auto;
+  }
+
+  .slide.cover {
+    padding: 16px 10px 12px;
+  }
+
+  .cover-photos.n1 img {
+    max-width: 94%;
+  }
+
+  .cover-photos.n1 video,
+  .cover-photos a,
+  .clip-crop {
+    max-width: 96%;
+    width: 96%;
+  }
+
+  .clip-crop {
+    width: auto;
+    height: auto;
+  }
+
+  .carousel-stage > .is-active {
+    max-width: 48%;
+  }
+
+  .carousel-stage.is-single > .is-active {
+    max-width: 94%;
+  }
 }
