@@ -879,11 +879,30 @@ body.view-account .pager {
     padding: 8px 64px 0 12px;
   }
 
+  .slide {
+    container-type: normal;
+  }
+
+  .cover-photos {
+    min-height: 0;
+  }
+
+  .cover-credits,
   .cover-credits.full {
-    max-height: 34%;
-    overflow: hidden;
-    font-size: 10px;
-    line-height: 1.25;
+    max-height: none;
+    overflow: visible;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .cover-credits .inner,
+  .cover-credits.full .inner {
+    width: 100%;
+  }
+
+  .cover-credits p,
+  .cover-credits.full p {
+    white-space: normal;
   }
 
   .cover-photos.n1 img {

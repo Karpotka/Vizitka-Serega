@@ -15,10 +15,35 @@ function currentIndex() {
   return index;
 }
 
+function syncImages() {
+  const frames = getFrames();
+  const index = currentIndex();
+  frames.forEach((frame, i) => {
+    const near = Math.abs(i - index) <= 1;
+    frame.querySelectorAll("img").forEach((img) => {
+      const source = img.dataset.src;
+      if (!source) return;
+      if (near) {
+        if (img.getAttribute("src") !== source) img.src = source;
+      } else if (img.getAttribute("src")) {
+        img.removeAttribute("src");
+      }
+    });
+  });
+}
+
 function updateCount() {
   const frames = getFrames();
   count.textContent = `${Math.min(currentIndex() + 1, frames.length)} / ${frames.length}`;
+  syncImages();
   syncVideos();
+}
+
+function releaseVideo(video) {
+  if (!video.getAttribute("src")) return;
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
 }
 
 function syncVideos() {
@@ -28,11 +53,15 @@ function syncVideos() {
     const visibleItem = !carousel || video.classList.contains("is-active");
     const onScreen = Boolean(active && active.contains(video) && visibleItem);
     if (!onScreen) {
-      video.pause();
       video.muted = true;
       delete video.dataset.hold;
       delete video.dataset.sound;
+      releaseVideo(video);
       return;
+    }
+    if (video.dataset.src && video.getAttribute("src") !== video.dataset.src) {
+      video.preload = "auto";
+      video.src = video.dataset.src;
     }
     if (video.dataset.hold === "1") return;
     video.loop = true;
@@ -41,7 +70,6 @@ function syncVideos() {
     if (clip) video.muted = !audioUnlocked;
     else if (video.dataset.sound !== "1") video.muted = true;
     if (!video.paused) return;
-    video.preload = "auto";
     const play = video.play();
     if (!play) return;
     play.catch(() => {
@@ -59,6 +87,12 @@ function go(index) {
 }
 
 function fitText() {
+  if (window.matchMedia("(max-width: 820px)").matches) {
+    document.querySelectorAll(".cover-credits .inner").forEach((inner) => {
+      inner.style.fontSize = "";
+    });
+    return;
+  }
   document.querySelectorAll(".box[data-autofit='1'], .cover-credits[data-autofit='1']").forEach((box) => {
     const inner = box.querySelector(".inner");
     const max = parseFloat(box.dataset.max);
