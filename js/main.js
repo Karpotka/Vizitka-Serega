@@ -43,16 +43,23 @@ function releaseVideo(video) {
   if (!video.getAttribute("src")) return;
   video.pause();
   video.removeAttribute("src");
+  video.classList.remove("is-ready");
   video.load();
 }
 
 function syncVideos() {
-  const active = getFrames()[currentIndex()];
+  const frames = getFrames();
+  const index = currentIndex();
+  const active = frames[index];
   document.querySelectorAll("main video").forEach((video) => {
+    const frame = video.closest(".frame");
+    const frameIndex = frames.indexOf(frame);
+    const clip = Boolean(video.dataset.youtube);
     const carousel = video.closest(".carousel");
     const visibleItem = !carousel || video.classList.contains("is-active");
-    const onScreen = Boolean(active && active.contains(video) && visibleItem);
-    if (!onScreen) {
+    const onScreen = Boolean(active && frame === active && visibleItem);
+    const keep = onScreen || (clip && visibleItem && Math.abs(frameIndex - index) <= 1);
+    if (!keep) {
       video.muted = true;
       delete video.dataset.hold;
       delete video.dataset.sound;
@@ -63,10 +70,14 @@ function syncVideos() {
       video.preload = "auto";
       video.src = video.dataset.src;
     }
+    if (video.readyState >= 2) video.classList.add("is-ready");
+    if (!onScreen) {
+      video.pause();
+      return;
+    }
     if (video.dataset.hold === "1") return;
     video.loop = true;
     video.playsInline = true;
-    const clip = Boolean(video.dataset.youtube);
     if (clip) video.muted = !audioUnlocked;
     else if (video.dataset.sound !== "1") video.muted = true;
     if (!video.paused) return;
@@ -183,6 +194,14 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     go(frames.length - 1);
   }
+});
+
+document.querySelectorAll("main video").forEach((video) => {
+  const markReady = () => {
+    if (video.readyState >= 2) video.classList.add("is-ready");
+  };
+  video.addEventListener("loadeddata", markReady);
+  video.addEventListener("playing", markReady);
 });
 
 document.addEventListener("pointerdown", () => {

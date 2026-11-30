@@ -909,11 +909,16 @@ body.view-account .pager {
   }
 
   .slide.cover:has(.clip-crop) .cover-photos {
-    align-items: flex-end;
+    flex: 0 0 auto;
+    align-items: center;
   }
 
   .slide.cover:has(.clip-crop) .cover-credits {
-    margin-top: 14px;
+    margin-top: 10px;
+  }
+
+  .clip-crop video:not(.is-ready) {
+    opacity: 0;
   }
 
   .slide {
