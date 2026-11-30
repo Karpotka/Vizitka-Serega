@@ -1,4 +1,5 @@
 const count = document.querySelector("#count");
+let audioUnlocked = !window.matchMedia("(pointer: coarse)").matches;
 
 function getFrames() {
   return [...document.querySelectorAll("main .frame")];
@@ -37,16 +38,16 @@ function syncVideos() {
     video.loop = true;
     video.playsInline = true;
     const clip = Boolean(video.dataset.youtube);
-    if (clip) video.muted = false;
+    if (clip) video.muted = !audioUnlocked;
     else if (video.dataset.sound !== "1") video.muted = true;
     if (!video.paused) return;
     video.preload = "auto";
     const play = video.play();
     if (!play) return;
     play.catch(() => {
-      if (!clip) return;
       video.muted = true;
-      video.play().catch(() => {});
+      const again = video.play();
+      if (again) again.catch(() => {});
     });
   });
 }
@@ -150,7 +151,10 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-document.addEventListener("pointerdown", () => syncVideos(), { once: true });
+document.addEventListener("pointerdown", () => {
+  audioUnlocked = true;
+  syncVideos();
+}, { once: true });
 
 document.addEventListener("click", (event) => {
   const video = event.target.closest(".slide video");
