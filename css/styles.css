@@ -111,6 +111,53 @@ select {
   text-underline-offset: 0.15em;
 }
 
+.slide.home {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2.4cqh;
+  text-align: center;
+}
+
+.home-word,
+.home-name,
+.home-sections a {
+  margin: 0;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  line-height: 1;
+}
+
+.home-word {
+  font-weight: 200;
+  font-size: 14cqh;
+  letter-spacing: -0.045em;
+}
+
+.home-name {
+  font-weight: 300;
+  font-size: 4.6cqh;
+}
+
+.home-sections {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.2cqh 4.5cqh;
+  margin-top: 2.4cqh;
+}
+
+.home-sections a {
+  font-weight: 200;
+  font-size: 3.1cqh;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+}
+
+.home-sections a:hover {
+  opacity: 0.55;
+}
+
 .slide.cover {
   display: flex;
   flex-direction: column;
@@ -952,32 +999,27 @@ body.view-account .pager {
   }
 
   #s1 .slide {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 14px;
+    gap: 16px;
     padding: 24px 20px;
   }
 
-  #s1 .box {
-    position: static;
-    width: 100% !important;
-    height: auto !important;
-    overflow: visible;
+  #s1 .home-word {
+    font-size: 18vw;
+    letter-spacing: -0.04em;
   }
 
-  #s1 .box .inner {
-    font-size: 22vw !important;
-    line-height: 1 !important;
+  #s1 .home-name {
+    font-size: 5.2vw;
   }
 
-  #s1 .box .inner p {
-    white-space: nowrap;
+  #s1 .home-sections {
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 10px;
   }
 
-  #s1 .box.anchor-t .inner {
-    font-size: 5.2vw !important;
+  #s1 .home-sections a {
+    font-size: 7vw;
   }
 
   .cover-title {
