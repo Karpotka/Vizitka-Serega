@@ -154,6 +154,18 @@ select {
   text-decoration: none;
 }
 
+.home-sections a::after {
+  content: "→";
+  display: inline-block;
+  margin-left: 0.42em;
+  letter-spacing: 0;
+  transition: transform 0.2s ease;
+}
+
+.home-sections a:hover::after {
+  transform: translateX(0.18em);
+}
+
 .home-sections a:hover {
   opacity: 0.55;
 }
