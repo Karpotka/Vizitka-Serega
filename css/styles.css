@@ -1,27 +1,3 @@
-@font-face {
-  font-family: "Raleway";
-  src: url("../assets/fonts/Raleway-Light.otf") format("opentype");
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Raleway";
-  src: url("../assets/fonts/Raleway-Regular.otf") format("opentype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Raleway";
-  src: url("../assets/fonts/Raleway-Medium.otf") format("opentype");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
   color-scheme: dark;
   --ink: #fff;
@@ -45,7 +21,7 @@ body {
 }
 
 body {
-  font-family: "Raleway", sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -147,7 +123,7 @@ select {
   margin: 0;
   flex: 0 0 auto;
   text-align: center;
-  font-weight: 400;
+  font-weight: 300;
   font-size: 4.6cqh;
   line-height: 1.05;
 }
@@ -161,7 +137,7 @@ select {
   flex: 0 0 auto;
   text-align: center;
   font-size: 2.3cqh;
-  font-weight: 400;
+  font-weight: 300;
   line-height: 1.1;
 }
 
@@ -322,8 +298,8 @@ select {
   border: 0;
   background: transparent;
   color: #fff;
-  font-family: "Raleway", sans-serif;
-  font-weight: 300;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 200;
   font-size: 28px;
   line-height: 1;
   cursor: pointer;
@@ -348,7 +324,7 @@ select {
   text-align: center;
   color: rgba(255, 255, 255, 0.62);
   font-size: 1.7cqh;
-  font-weight: 300;
+  font-weight: 200;
   letter-spacing: 0.14em;
 }
 
@@ -358,7 +334,7 @@ select {
   width: 100%;
   max-height: 30%;
   overflow: hidden;
-  font-weight: 300;
+  font-weight: 200;
   font-size: 2cqh;
   line-height: 1.2;
 }
@@ -402,9 +378,9 @@ select {
   gap: 10px;
   align-items: center;
   color: rgba(255, 255, 255, 0.78);
-  font-family: "Raleway", sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 200;
   letter-spacing: 0.12em;
   opacity: 0;
   transition: opacity 0.25s ease;
@@ -514,8 +490,8 @@ body.view-account .pager {
   color: #fff;
   appearance: none;
   -webkit-appearance: none;
-  font-family: "Raleway", sans-serif;
-  font-weight: 300;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 200;
   font-style: normal;
   font-size: clamp(42px, 7vw, 88px);
   line-height: 1;
@@ -536,8 +512,8 @@ body.view-account .pager {
   padding: 12vh 10vw 14vh;
   background: #000;
   color: #fff;
-  font-family: "Raleway", sans-serif;
-  font-weight: 300;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 200;
 }
 
 .career-page[hidden] {
@@ -547,7 +523,7 @@ body.view-account .pager {
 .career-page .eyebrow {
   margin: 0 0 28px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
@@ -555,7 +531,7 @@ body.view-account .pager {
 .career-page h1 {
   margin: 0;
   font-size: clamp(48px, 8vw, 104px);
-  font-weight: 300;
+  font-weight: 200;
   line-height: 0.92;
   letter-spacing: -0.04em;
 }
@@ -600,7 +576,7 @@ body.view-account .pager {
 .career-page h2 {
   margin: 64px 0 28px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
@@ -612,7 +588,7 @@ body.view-account .pager {
 .career-page h3 {
   margin: 0;
   font-size: clamp(22px, 2.6vw, 34px);
-  font-weight: 300;
+  font-weight: 200;
   line-height: 1.15;
   letter-spacing: -0.03em;
 }
@@ -663,7 +639,7 @@ body.view-account .pager {
 .career-page dt {
   margin: 0 0 8px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -683,7 +659,7 @@ body.view-account .pager {
   padding: 12vh 10vw;
   background: #000;
   color: #fff;
-  font-family: "Raleway", sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 .contacts-page[hidden] {
@@ -693,7 +669,7 @@ body.view-account .pager {
 .contacts-page .eyebrow {
   margin: 0 0 28px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
@@ -701,7 +677,7 @@ body.view-account .pager {
 .contacts-page h1 {
   margin: 0;
   font-size: clamp(48px, 8vw, 104px);
-  font-weight: 300;
+  font-weight: 200;
   line-height: 0.92;
   letter-spacing: -0.04em;
 }
@@ -724,7 +700,7 @@ body.view-account .pager {
 .contacts-page a {
   color: #fff;
   font-size: clamp(20px, 2.4vw, 28px);
-  font-weight: 300;
+  font-weight: 200;
   text-decoration: none;
 }
 
@@ -766,9 +742,9 @@ body.view-account .pager {
 
 .admin-head h2 {
   margin: 0;
-  font-family: "Raleway", sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 28px;
-  font-weight: 400;
+  font-weight: 300;
   letter-spacing: -0.03em;
 }
 
@@ -793,7 +769,7 @@ body.view-account .pager {
   gap: 8px;
   margin: 0 0 14px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -805,7 +781,7 @@ body.view-account .pager {
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: #000;
   color: #fff;
-  font: 400 16px/1.4 "Raleway", sans-serif;
+  font: 300 16px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
   letter-spacing: 0;
   text-transform: none;
   padding: 10px 12px;
@@ -828,7 +804,7 @@ body.view-account .pager {
   border: 0;
   background: #fff;
   color: #000;
-  font: 500 14px/1 "Raleway", sans-serif;
+  font: 400 14px/1 "Helvetica Neue", Helvetica, Arial, sans-serif;
   letter-spacing: 0.04em;
   padding: 12px 16px;
   cursor: pointer;
@@ -924,7 +900,7 @@ body.view-account .pager {
 .admin-photo span {
   flex: 1;
   min-width: 120px;
-  font-weight: 400;
+  font-weight: 300;
   font-size: 15px;
   letter-spacing: 0;
   text-transform: none;
