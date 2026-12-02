@@ -67,7 +67,7 @@ async function api(path, options = {}) {
   const payload = await response.json().catch(() => ({}));
   if (response.status === 401) lockAccount();
   if (!response.ok) {
-    throw new Error(payload.error || "Не получилось сохранить. Запись работает, когда сайт открыт через локальный сервер.");
+    throw new Error(payload.error || "Не получилось сохранить.");
   }
   return payload;
 }
