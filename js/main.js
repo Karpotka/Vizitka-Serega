@@ -2,7 +2,7 @@ const count = document.querySelector("#count");
 let audioUnlocked = !window.matchMedia("(pointer: coarse)").matches;
 
 function getFrames() {
-  return [...document.querySelectorAll("main .frame")];
+  return [...document.querySelectorAll("main .frame:not([hidden])")];
 }
 
 function currentIndex() {
@@ -150,7 +150,12 @@ function showCarousel(carousel, index) {
   syncVideos();
 }
 
-document.querySelectorAll(".carousel").forEach((carousel) => {
+function bindCarousel(carousel) {
+  if (!carousel || carousel.dataset.bound === "1") {
+    if (carousel) showCarousel(carousel, Number(carousel.dataset.index) || 0);
+    return;
+  }
+  carousel.dataset.bound = "1";
   showCarousel(carousel, 0);
   carousel.querySelector(".carousel-prev")?.addEventListener("click", () => {
     showCarousel(carousel, Number(carousel.dataset.index) - 2);
@@ -174,7 +179,9 @@ document.querySelectorAll(".carousel").forEach((carousel) => {
   carousel.addEventListener("pointercancel", () => {
     delete carousel.dataset.drag;
   });
-});
+}
+
+document.querySelectorAll(".carousel").forEach((carousel) => bindCarousel(carousel));
 
 document.querySelector("#prev").addEventListener("click", () => go(currentIndex() - 1));
 document.querySelector("#next").addEventListener("click", () => go(currentIndex() + 1));
@@ -243,7 +250,7 @@ window.addEventListener("load", () => {
   openHash();
   updateCount();
 });
-window.portfolio = { getFrames, fitText, updateCount, go };
+window.portfolio = { getFrames, fitText, updateCount, go, bindCarousel };
 fitText();
 openHash();
 updateCount();

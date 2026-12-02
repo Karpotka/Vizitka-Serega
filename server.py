@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PAGES_PATH = os.path.join(ROOT, "data", "pages.json")
+PORTFOLIO_PATH = os.path.join(ROOT, "data", "portfolio.json")
 UPLOAD_DIR = os.path.join(ROOT, "assets", "uploads")
 PASSWORD = "123456789"
 MAX_UPLOAD = 15 * 1024 * 1024
@@ -37,6 +38,159 @@ def save_pages(pages):
     with open(temporary, "w", encoding="utf-8") as handle:
         json.dump(pages, handle, ensure_ascii=False, indent=2)
     os.replace(temporary, PAGES_PATH)
+
+
+def empty_portfolio():
+    return {"order": [], "hidden": [], "patches": {}, "pages": migrated_pages()}
+
+
+def migrated_pages():
+    pages = []
+    for page in load_pages():
+        title = page.get("title")
+        pages.append({
+            "id": page.get("id") or secrets.token_hex(8),
+            "title": title if isinstance(title, list) else ([title] if title else []),
+            "lines": page.get("lines") or [],
+            "images": page.get("images") or [],
+            "layout": page.get("layout") or ("photos" if page.get("images") else "text"),
+        })
+    return pages
+
+
+def load_portfolio():
+    if not os.path.exists(PORTFOLIO_PATH):
+        return empty_portfolio()
+    with open(PORTFOLIO_PATH, encoding="utf-8") as handle:
+        data = json.load(handle)
+    if not isinstance(data, dict):
+        return empty_portfolio()
+    data.setdefault("order", [])
+    data.setdefault("hidden", [])
+    data.setdefault("patches", {})
+    data.setdefault("pages", [])
+    return data
+
+
+def save_portfolio(data):
+    os.makedirs(os.path.dirname(PORTFOLIO_PATH), exist_ok=True)
+    temporary = PORTFOLIO_PATH + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, ensure_ascii=False, indent=2)
+    os.replace(temporary, PORTFOLIO_PATH)
+
+
+def clean_id(value):
+    text = str(value or "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", text):
+        raise ValueError("Некорректный слайд")
+    return text
+
+
+def clean_src(value):
+    path = str(value or "")
+    if ".." in path or not re.fullmatch(r"assets/(media|uploads)/[A-Za-z0-9._/-]+", path):
+        raise ValueError("Некорректный файл")
+    return path
+
+
+def clean_lines(values, limit, count):
+    lines = []
+    for line in values or []:
+        text = str(line or "").replace("\r", "").strip()
+        if text:
+            lines.append(text[:limit])
+    return lines[:count]
+
+
+def clean_media(items):
+    media = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        kind = item.get("type")
+        if kind not in {"image", "video"}:
+            continue
+        entry = {"type": kind, "src": clean_src(item.get("src"))}
+        if kind == "video":
+            poster = str(item.get("poster") or "")
+            if poster:
+                entry["poster"] = clean_src(poster)
+            for key, size in (("youtube", 180), ("live", 8), ("label", 180)):
+                text = str(item.get(key) or "").strip()
+                if text:
+                    entry[key] = text[:size]
+        else:
+            entry["alt"] = str(item.get("alt") or "").strip()[:180]
+        media.append(entry)
+    return media[:24]
+
+
+def clean_portfolio(payload):
+    layouts = {"carousel", "row1", "row2", "row3", "row4", "text"}
+    order = [clean_id(item) for item in payload.get("order") or []]
+    hidden = [clean_id(item) for item in payload.get("hidden") or []]
+    patches = {}
+    raw_patches = payload.get("patches") or {}
+    if not isinstance(raw_patches, dict):
+        raise ValueError("Некорректные правки")
+    for key, patch in raw_patches.items():
+        if not isinstance(patch, dict):
+            continue
+        slide_id = clean_id(key)
+        item = {
+            "title": clean_lines(patch.get("title"), 180, 4),
+            "lines": clean_lines(patch.get("lines"), 400, 80),
+        }
+        if isinstance(patch.get("media"), list):
+            layout = patch.get("layout") or "carousel"
+            if layout not in layouts:
+                raise ValueError("Некорректное расположение")
+            item["layout"] = layout
+            item["media"] = clean_media(patch.get("media"))
+        patches[slide_id] = item
+    pages = []
+    for page in payload.get("pages") or []:
+        if not isinstance(page, dict):
+            continue
+        page_id = str(page.get("id") or "")
+        if not re.fullmatch(r"[0-9a-f]{16}", page_id):
+            page_id = secrets.token_hex(8)
+        layout = page.get("layout") or "carousel"
+        if layout not in layouts:
+            layout = "carousel"
+        images = [clean_src(image) for image in page.get("images") or [] if image][:24]
+        title = page.get("title")
+        if isinstance(title, str):
+            title = [title]
+        pages.append({
+            "id": page_id,
+            "title": clean_lines(title, 180, 4),
+            "lines": clean_lines(page.get("lines"), 400, 80),
+            "images": images,
+            "layout": layout if images else "text",
+        })
+    return {"order": order, "hidden": hidden, "patches": patches, "pages": pages}
+
+
+def referenced_uploads(data):
+    found = set()
+    for page in data.get("pages", []):
+        for image in page.get("images", []):
+            found.add(image)
+    for patch in data.get("patches", {}).values():
+        for item in patch.get("media", []):
+            found.add(item.get("src", ""))
+            found.add(item.get("poster", ""))
+    return {item for item in found if item.startswith("assets/uploads/")}
+
+
+def forget_uploads(previous, current):
+    keep = referenced_uploads(current)
+    for image in referenced_uploads(previous) - keep:
+        path = os.path.join(ROOT, image)
+        if os.path.isfile(path):
+            os.remove(path)
 
 
 def authorized(handler):
@@ -92,8 +246,12 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):
-        if urlparse(self.path).path == "/api/pages":
-            self.respond(200, load_pages())
+        path = urlparse(self.path).path
+        if path == "/api/pages":
+            self.respond(200, load_portfolio().get("pages", []))
+            return
+        if path == "/api/portfolio":
+            self.respond(200, load_portfolio())
             return
         super().do_GET()
 
@@ -112,6 +270,12 @@ class Handler(SimpleHTTPRequestHandler):
             self.respond(400, {"error": str(error)})
 
     def do_PUT(self):
+        if urlparse(self.path).path == "/api/portfolio":
+            try:
+                self.write_portfolio()
+            except ValueError as error:
+                self.respond(400, {"error": str(error)})
+            return
         match = re.fullmatch(r"/api/pages/([0-9a-f]{16})", urlparse(self.path).path)
         if not match:
             self.respond(404, {"error": "Не найдено"})
@@ -155,6 +319,18 @@ class Handler(SimpleHTTPRequestHandler):
         with open(os.path.join(UPLOAD_DIR, filename), "wb") as handle:
             handle.write(raw)
         self.respond(200, {"url": f"assets/uploads/{filename}"})
+
+    def write_portfolio(self):
+        payload = self.read_json(2_000_000)
+        if not authorized(self):
+            self.respond(401, {"error": "Нужно войти"})
+            return
+        portfolio = clean_portfolio(payload)
+        with LOCK:
+            previous = load_portfolio() if os.path.exists(PORTFOLIO_PATH) else {"pages": [], "patches": {}}
+            save_portfolio(portfolio)
+            forget_uploads(previous, portfolio)
+        self.respond(200, portfolio)
 
     def create_page(self):
         payload = self.read_json()
