@@ -995,10 +995,6 @@ body.view-account .pager {
     margin-top: 10px;
   }
 
-  .clip-crop video:not(.is-ready) {
-    opacity: 0;
-  }
-
   .slide {
     container-type: normal;
   }

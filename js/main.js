@@ -1,4 +1,5 @@
 const count = document.querySelector("#count");
+const phoneQuery = window.matchMedia("(max-width: 820px)");
 let audioUnlocked = !window.matchMedia("(pointer: coarse)").matches;
 
 function getFrames() {
@@ -59,7 +60,7 @@ function syncVideos() {
     const carousel = video.closest(".carousel");
     const visibleItem = !carousel || video.classList.contains("is-active");
     const onScreen = Boolean(active && frame === active && visibleItem);
-    const keep = onScreen || (live && visibleItem && Math.abs(frameIndex - index) <= 1);
+    const keep = onScreen || (!phoneQuery.matches && live && visibleItem && Math.abs(frameIndex - index) <= 1);
     if (!keep) {
       video.muted = true;
       delete video.dataset.hold;
