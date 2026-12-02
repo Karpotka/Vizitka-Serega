@@ -1,7 +1,5 @@
 const count = document.querySelector("#count");
-const phoneQuery = window.matchMedia("(max-width: 820px)");
 let audioUnlocked = !window.matchMedia("(pointer: coarse)").matches;
-let videoTimer = 0;
 
 function getFrames() {
   return [...document.querySelectorAll("main .frame:not([hidden])")];
@@ -38,21 +36,7 @@ function updateCount() {
   const frames = getFrames();
   count.textContent = `${Math.min(currentIndex() + 1, frames.length)} / ${frames.length}`;
   syncImages();
-  scheduleVideos();
-}
-
-function scheduleVideos() {
-  window.clearTimeout(videoTimer);
-  if (!phoneQuery.matches) {
-    syncVideos();
-    return;
-  }
-  videoTimer = window.setTimeout(syncVideos, 320);
-}
-
-function videoSource(video) {
-  if (phoneQuery.matches && video.dataset.srcPhone) return video.dataset.srcPhone;
-  return video.dataset.src || "";
+  syncVideos();
 }
 
 function releaseVideo(video) {
@@ -75,8 +59,7 @@ function syncVideos() {
     const carousel = video.closest(".carousel");
     const visibleItem = !carousel || video.classList.contains("is-active");
     const onScreen = Boolean(active && frame === active && visibleItem);
-    const phone = phoneQuery.matches;
-    const keep = onScreen || (!phone && live && visibleItem && Math.abs(frameIndex - index) <= 1);
+    const keep = onScreen || (live && visibleItem && Math.abs(frameIndex - index) <= 1);
     if (!keep) {
       video.muted = true;
       delete video.dataset.hold;
@@ -84,10 +67,9 @@ function syncVideos() {
       releaseVideo(video);
       return;
     }
-    const source = videoSource(video);
-    if (source && video.getAttribute("src") !== source) {
-      video.preload = phone ? "metadata" : "auto";
-      video.src = source;
+    if (video.dataset.src && video.getAttribute("src") !== video.dataset.src) {
+      video.preload = "auto";
+      video.src = video.dataset.src;
     }
     if (video.readyState >= 2) video.classList.add("is-ready");
     if (!onScreen) {
