@@ -1,3 +1,27 @@
+@font-face {
+  font-family: "Raleway";
+  src: url("../assets/fonts/Raleway-Light.otf") format("opentype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Raleway";
+  src: url("../assets/fonts/Raleway-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Raleway";
+  src: url("../assets/fonts/Raleway-Medium.otf") format("opentype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --ink: #fff;
@@ -21,8 +45,15 @@ body {
 }
 
 body {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Raleway", sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
 }
 
 .frame {
@@ -291,7 +322,7 @@ body {
   border: 0;
   background: transparent;
   color: #fff;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Raleway", sans-serif;
   font-weight: 300;
   font-size: 28px;
   line-height: 1;
@@ -371,7 +402,7 @@ body {
   gap: 10px;
   align-items: center;
   color: rgba(255, 255, 255, 0.78);
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Raleway", sans-serif;
   font-size: 13px;
   font-weight: 300;
   letter-spacing: 0.12em;
@@ -483,7 +514,7 @@ body.view-account .pager {
   color: #fff;
   appearance: none;
   -webkit-appearance: none;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Raleway", sans-serif;
   font-weight: 300;
   font-style: normal;
   font-size: clamp(42px, 7vw, 88px);
@@ -505,7 +536,7 @@ body.view-account .pager {
   padding: 12vh 10vw 14vh;
   background: #000;
   color: #fff;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Raleway", sans-serif;
   font-weight: 300;
 }
 
@@ -652,7 +683,7 @@ body.view-account .pager {
   padding: 12vh 10vw;
   background: #000;
   color: #fff;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Raleway", sans-serif;
 }
 
 .contacts-page[hidden] {
@@ -735,7 +766,7 @@ body.view-account .pager {
 
 .admin-head h2 {
   margin: 0;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "Raleway", sans-serif;
   font-size: 28px;
   font-weight: 400;
   letter-spacing: -0.03em;
@@ -774,7 +805,7 @@ body.view-account .pager {
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: #000;
   color: #fff;
-  font: 400 16px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font: 400 16px/1.4 "Raleway", sans-serif;
   letter-spacing: 0;
   text-transform: none;
   padding: 10px 12px;
@@ -797,7 +828,7 @@ body.view-account .pager {
   border: 0;
   background: #fff;
   color: #000;
-  font: 500 14px/1 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font: 500 14px/1 "Raleway", sans-serif;
   letter-spacing: 0.04em;
   padding: 12px 16px;
   cursor: pointer;
