@@ -881,13 +881,23 @@ body.view-account .pager {
   cursor: wait;
 }
 
-.admin-error {
-  min-height: 1.2em;
-  margin: 0 0 12px;
-  color: #ffb4a8;
-  font-size: 14px;
-  letter-spacing: 0;
-  text-transform: none;
+.admin-error.is-ok {
+  color: #fff;
+}
+
+.admin-tools .admin-save {
+  border: 0;
+  background: #fff;
+  color: #000;
+  text-decoration: none;
+  font: 400 14px/1 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: 0.04em;
+  padding: 12px 16px;
+}
+
+.admin-tools .admin-save:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 
 .admin-list {

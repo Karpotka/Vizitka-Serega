@@ -16,8 +16,9 @@ shell.innerHTML = `
         <button type="submit">Войти</button>
       </form>
       <div class="admin-desk" hidden>
-        <p class="admin-note">Каждый проект стоит в своём разделе: fashion, music или commercials. Смена раздела переносит его туда же на сайте. Внутри раздела порядок меняется кнопками вверх и вниз.</p>
+        <p class="admin-note">Каждый проект стоит в своём разделе: fashion, music или commercials. Когда порядок готов, нажмите «Сохранить».</p>
         <div class="admin-tools">
+          <button type="button" class="admin-save">Сохранить</button>
           <button type="button" class="admin-add">Добавить слайд</button>
           <button type="button" class="admin-logout">Выйти</button>
         </div>
@@ -56,8 +57,10 @@ function linkify(value) {
   );
 }
 
-function showError(target, message) {
-  target.querySelector(".admin-error").textContent = message || "";
+function showError(target, message, ok = false) {
+  const node = target.querySelector(".admin-error");
+  node.textContent = message || "";
+  node.classList.toggle("is-ok", Boolean(ok) && Boolean(message));
 }
 
 async function api(path, options = {}) {
@@ -979,6 +982,20 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 
+desk.querySelector(".admin-save").addEventListener("click", async () => {
+  const button = desk.querySelector(".admin-save");
+  button.disabled = true;
+  showError(desk, "");
+  try {
+    await savePortfolio();
+    renderBoard();
+    showError(desk, "Сохранено", true);
+  } catch (error) {
+    showError(desk, error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
 desk.querySelector(".admin-add").addEventListener("click", openNewSlide);
 desk.querySelector(".admin-logout").addEventListener("click", lockAccount);
 
