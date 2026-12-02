@@ -17,11 +17,13 @@ PORTFOLIO_PATH = os.path.join(ROOT, "data", "portfolio.json")
 UPLOAD_DIR = os.path.join(ROOT, "assets", "uploads")
 PASSWORD = "123456789"
 MAX_UPLOAD = 15 * 1024 * 1024
+MAX_VIDEO = 40 * 1024 * 1024
 
 TOKENS = set()
 LOCK = threading.Lock()
 
 ALLOWED_EXT = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif"}
+VIDEO_EXT = {".mp4", ".mov", ".webm", ".m4v"}
 
 
 def load_pages():
@@ -69,6 +71,7 @@ def load_portfolio():
     data.setdefault("hidden", [])
     data.setdefault("patches", {})
     data.setdefault("pages", [])
+    data.setdefault("groups", {})
     return data
 
 
@@ -126,8 +129,25 @@ def clean_media(items):
     return media[:24]
 
 
+def clean_youtube(value):
+    text = str(value or "").strip()
+    if not re.fullmatch(r"https://(www\.)?(youtube\.com|youtu\.be)/[^\s]{3,160}", text):
+        raise ValueError("Нужна ссылка на YouTube")
+    return text
+
+
+def clean_inset(value):
+    try:
+        inset = float(value)
+    except (TypeError, ValueError):
+        inset = 0.094
+    if inset < 0 or inset > 0.35:
+        inset = 0.094
+    return round(inset, 3)
+
+
 def clean_portfolio(payload):
-    layouts = {"carousel", "row1", "row2", "row3", "row4", "text"}
+    layouts = {"carousel", "row1", "row2", "row3", "row4", "text", "clip"}
     order = [clean_id(item) for item in payload.get("order") or []]
     hidden = [clean_id(item) for item in payload.get("hidden") or []]
     patches = {}
@@ -159,18 +179,44 @@ def clean_portfolio(payload):
         layout = page.get("layout") or "carousel"
         if layout not in layouts:
             layout = "carousel"
-        images = [clean_src(image) for image in page.get("images") or [] if image][:24]
         title = page.get("title")
         if isinstance(title, str):
             title = [title]
+        title = clean_lines(title, 180, 4)
+        lines = clean_lines(page.get("lines"), 400, 80)
+        if layout == "clip":
+            clip = page.get("clip") if isinstance(page.get("clip"), dict) else {}
+            pages.append({
+                "id": page_id,
+                "title": title,
+                "lines": lines,
+                "images": [],
+                "layout": "clip",
+                "clip": {
+                    "src": clean_src(clip.get("src")),
+                    "youtube": clean_youtube(clip.get("youtube")),
+                    "inset": clean_inset(clip.get("inset")),
+                },
+            })
+            continue
+        images = [clean_src(image) for image in page.get("images") or [] if image][:24]
         pages.append({
             "id": page_id,
-            "title": clean_lines(title, 180, 4),
-            "lines": clean_lines(page.get("lines"), 400, 80),
+            "title": title,
+            "lines": lines,
             "images": images,
             "layout": layout if images else "text",
         })
-    return {"order": order, "hidden": hidden, "patches": patches, "pages": pages}
+    sections = {"fashion", "music", "commercials"}
+    groups = {}
+    raw_groups = payload.get("groups") or {}
+    if not isinstance(raw_groups, dict):
+        raise ValueError("Некорректные разделы")
+    for key, value in raw_groups.items():
+        if value not in sections:
+            continue
+        groups[clean_id(key)] = value
+    return {"order": order, "hidden": hidden, "patches": patches, "pages": pages, "groups": groups}
 
 
 def referenced_uploads(data):
@@ -178,6 +224,8 @@ def referenced_uploads(data):
     for page in data.get("pages", []):
         for image in page.get("images", []):
             found.add(image)
+        clip = page.get("clip") if isinstance(page.get("clip"), dict) else {}
+        found.add(clip.get("src", ""))
     for patch in data.get("patches", {}).values():
         for item in patch.get("media", []):
             found.add(item.get("src", ""))
@@ -303,17 +351,19 @@ class Handler(SimpleHTTPRequestHandler):
         self.respond(200, {"token": token})
 
     def upload(self):
-        payload = self.read_json(22 * 1024 * 1024)
+        payload = self.read_json(56 * 1024 * 1024)
         if not authorized(self):
             self.respond(401, {"error": "Нужно войти"})
             return
         name = os.path.basename(str(payload.get("name") or "photo.jpg"))
         ext = os.path.splitext(name)[1].lower()
-        if ext not in ALLOWED_EXT:
-            raise ValueError("Можно загрузить jpg, png, webp или gif")
+        video = ext in VIDEO_EXT
+        if ext not in ALLOWED_EXT and not video:
+            raise ValueError("Можно загрузить jpg, png, webp, gif, mp4, mov или webm")
         raw = base64.b64decode(payload.get("data") or "", validate=True)
-        if not raw or len(raw) > MAX_UPLOAD:
-            raise ValueError("Файл пустой или больше 15 МБ")
+        limit = MAX_VIDEO if video else MAX_UPLOAD
+        if not raw or len(raw) > limit:
+            raise ValueError("Файл пустой или больше 40 МБ" if video else "Файл пустой или больше 15 МБ")
         os.makedirs(UPLOAD_DIR, exist_ok=True)
         filename = f"{secrets.token_hex(8)}{ext}"
         with open(os.path.join(UPLOAD_DIR, filename), "wb") as handle:

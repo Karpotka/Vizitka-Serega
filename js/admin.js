@@ -16,7 +16,7 @@ shell.innerHTML = `
         <button type="submit">Войти</button>
       </form>
       <div class="admin-desk" hidden>
-        <p class="admin-note">Можно менять порядок слайдов, заголовки, подписи и расположение фотографий, а также добавлять новые слайды. У музыкальных клипов ролик остаётся на месте, правятся название и подписи.</p>
+        <p class="admin-note">Каждый проект стоит в своём разделе: fashion, music или commercials. Смена раздела переносит его туда же на сайте. Внутри раздела порядок меняется кнопками вверх и вниз.</p>
         <div class="admin-tools">
           <button type="button" class="admin-add">Добавить слайд</button>
           <button type="button" class="admin-logout">Выйти</button>
@@ -37,7 +37,8 @@ const editBox = shell.querySelector(".admin-edit");
 const slideList = shell.querySelector(".admin-slides");
 sessionStorage.removeItem("admin-token");
 let token = "";
-let state = { order: [], hidden: [], patches: {}, pages: [] };
+const SECTIONS = ["fashion", "music", "commercials"];
+let state = { order: [], hidden: [], patches: {}, pages: [], groups: {} };
 let editingId = null;
 
 function escapeHtml(value) {
@@ -91,7 +92,11 @@ function frames() {
 }
 
 function titleLines(frame) {
-  if (frame.id === "s1") return [...frame.querySelectorAll(".box p")].map((node) => node.textContent.trim());
+  if (frame.id === "s1") {
+    return [frame.querySelector(".home-word"), frame.querySelector(".home-name")]
+      .map((node) => node?.textContent.trim() || "")
+      .filter(Boolean);
+  }
   const title = frame.querySelector(".cover-title");
   if (!title) return [];
   const spans = [...title.querySelectorAll("span")];
@@ -186,6 +191,11 @@ function createMedia(item) {
     if (item.youtube) video.dataset.youtube = item.youtube;
     if (item.live) video.dataset.live = item.live;
     if (item.label) video.setAttribute("aria-label", item.label);
+    const markReady = () => {
+      if (video.readyState >= 2) video.classList.add("is-ready");
+    };
+    video.addEventListener("loadeddata", markReady);
+    video.addEventListener("playing", markReady);
     return video;
   }
   const image = document.createElement("img");
@@ -261,6 +271,40 @@ function applyPatch(frame, patch) {
   }
 }
 
+function clipData(frame) {
+  const crop = frame.querySelector(".clip-crop");
+  const video = crop?.querySelector("video");
+  if (!crop || !video) return null;
+  const inset = Number.parseFloat(crop.style.getPropertyValue("--inset"));
+  return {
+    src: mediaKey(video),
+    youtube: video.dataset.youtube || "",
+    inset: Number.isFinite(inset) ? inset : 0.094,
+  };
+}
+
+function applyClip(frame, clip) {
+  const slide = frame.querySelector(".slide");
+  slide.querySelector(".carousel")?.remove();
+  let photos = slide.querySelector(".cover-photos");
+  if (!photos) {
+    photos = document.createElement("div");
+    placeBeforeCredits(slide, photos);
+  }
+  photos.className = "cover-photos n1";
+  photos.replaceChildren();
+  const crop = document.createElement("div");
+  crop.className = "clip-crop";
+  crop.style.setProperty("--inset", String(clip.inset));
+  crop.append(createMedia({
+    type: "video",
+    src: clip.src,
+    youtube: clip.youtube,
+    label: titleLines(frame)[0] || "клип",
+  }));
+  photos.append(crop);
+}
+
 function renderCustom(page) {
   const section = document.createElement("section");
   section.className = "frame";
@@ -270,29 +314,50 @@ function renderCustom(page) {
   const slide = document.createElement("div");
   slide.className = "slide cover";
   section.append(slide);
+  section.dataset.section = SECTIONS.includes(page.section) ? page.section : "fashion";
   const titles = Array.isArray(page.title) ? page.title : (page.title ? [page.title] : []);
   setTitle(section, titles);
   setCredits(section, page.lines || []);
-  const images = (page.images || []).map((src) => ({ type: "image", src, alt: "" }));
-  if (images.length) applyMedia(section, page.layout || "carousel", images);
+  if (page.layout === "clip" && page.clip) applyClip(section, page.clip);
+  else {
+    const images = (page.images || []).map((src) => ({ type: "image", src, alt: "" }));
+    if (images.length) applyMedia(section, page.layout || "carousel", images);
+  }
   return section;
 }
 
-function applyOrder(order) {
-  if (!order.length) return;
+function sectionName(frame) {
+  return SECTIONS.includes(frame.dataset.section) ? frame.dataset.section : "fashion";
+}
+
+function syncCoverLinks() {
+  SECTIONS.forEach((name) => {
+    const link = document.querySelector(`.home-sections a[data-section="${name}"]`);
+    if (!link) return;
+    const target = frames().find((frame) => frame.id !== "s1" && frame.dataset.section === name && !frame.hidden);
+    link.hidden = !target;
+    if (target) link.href = `#${target.id}`;
+  });
+}
+
+function arrangeSections(order) {
+  const rank = new Map((order || frames().map((frame) => frame.id)).map((id, index) => [id, index]));
   const main = document.querySelector("main");
-  const nodes = frames();
-  const map = new Map(nodes.map((frame) => [frame.id, frame]));
-  const used = new Set();
-  order.forEach((id) => {
-    const frame = map.get(id);
-    if (!frame) return;
-    main.append(frame);
-    used.add(id);
+  const cover = document.getElementById("s1");
+  const buckets = { fashion: [], music: [], commercials: [] };
+  frames().forEach((frame) => {
+    if (frame.id === "s1") return;
+    const name = sectionName(frame);
+    frame.dataset.section = name;
+    buckets[name].push(frame);
   });
-  nodes.forEach((frame) => {
-    if (!used.has(frame.id)) main.append(frame);
+  if (cover) main.append(cover);
+  SECTIONS.forEach((name) => {
+    buckets[name]
+      .sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9))
+      .forEach((frame) => main.append(frame));
   });
+  syncCoverLinks();
 }
 
 function applyPortfolio(data) {
@@ -301,20 +366,23 @@ function applyPortfolio(data) {
     hidden: data.hidden || [],
     patches: data.patches || {},
     pages: data.pages || [],
+    groups: data.groups || {},
   };
   document.querySelectorAll("main .frame[data-custom]").forEach((node) => node.remove());
   frames().forEach((frame) => {
     frame.hidden = false;
     const patch = state.patches[frame.id];
     if (patch) applyPatch(frame, patch);
+    if (frame.id !== "s1" && state.groups[frame.id]) frame.dataset.section = state.groups[frame.id];
   });
   const main = document.querySelector("main");
   state.pages.forEach((page) => main.append(renderCustom(page)));
-  applyOrder(state.order);
+  arrangeSections(state.order);
   const hidden = new Set(state.hidden);
   frames().forEach((frame) => {
     frame.hidden = hidden.has(frame.id);
   });
+  syncCoverLinks();
   window.portfolio?.fitText();
   window.portfolio?.updateCount();
 }
@@ -334,24 +402,67 @@ function snapshot(frame) {
 function collectPages() {
   return frames()
     .filter((frame) => frame.dataset.custom === "1")
-    .map((frame) => ({
-      id: frame.dataset.pageId,
-      title: titleLines(frame),
-      lines: creditLines(frame),
-      images: (mediaItems(frame) || []).filter((node) => node.tagName === "IMG").map(mediaKey),
-      layout: layoutOf(frame),
-    }));
+    .map((frame) => {
+      const clip = clipData(frame);
+      if (clip) {
+        return {
+          id: frame.dataset.pageId,
+          title: titleLines(frame),
+          lines: creditLines(frame),
+          images: [],
+          layout: "clip",
+          clip,
+        };
+      }
+      return {
+        id: frame.dataset.pageId,
+        title: titleLines(frame),
+        lines: creditLines(frame),
+        images: (mediaItems(frame) || []).filter((node) => node.tagName === "IMG").map(mediaKey),
+        layout: layoutOf(frame),
+      };
+    });
+}
+
+function youtubeOk(value) {
+  return /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(String(value || "").trim());
+}
+
+function assertVideoFile(file) {
+  if (!/\.(mp4|mov|webm|m4v)$/i.test(file.name)) throw new Error("Видео нужно в mp4, mov или webm");
+  if (file.size > 40 * 1024 * 1024) throw new Error("Видео больше 40 МБ");
+}
+
+function insetOptions(value) {
+  const current = Number.isFinite(Number(value)) ? Number(value) : 0.094;
+  const options = [
+    [0, "Без обрезки"],
+    [0.094, "Обрезать поля"],
+    [0.141, "Обрезать сильнее"],
+  ];
+  if (!options.some(([item]) => Math.abs(item - current) < 0.001)) options.push([current, "Текущая обрезка"]);
+  return options.map(([item, label]) => `<option value="${item}"${Math.abs(item - current) < 0.001 ? " selected" : ""}>${label}</option>`).join("");
+}
+
+function newPageId() {
+  return [...crypto.getRandomValues(new Uint8Array(8))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 async function savePortfolio() {
+  arrangeSections();
   state.order = frames().map((frame) => frame.id);
   state.hidden = frames().filter((frame) => frame.hidden).map((frame) => frame.id);
   state.pages = collectPages();
-  state = await api("/api/portfolio", {
+  state.groups = {};
+  frames().forEach((frame) => {
+    if (frame.id !== "s1") state.groups[frame.id] = frame.dataset.section;
+  });
+  const saved = await api("/api/portfolio", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(state),
   });
+  state = { ...state, ...saved, groups: saved.groups || state.groups };
   window.portfolio?.fitText();
   window.portfolio?.updateCount();
 }
@@ -363,49 +474,110 @@ function slideName(frame) {
 
 function renderBoard() {
   slideList.innerHTML = "";
-  frames().forEach((frame, index, all) => {
-    const row = document.createElement("div");
-    row.className = `admin-slide${frame.hidden ? " is-hidden" : ""}`;
-    const name = document.createElement("strong");
-    name.textContent = slideName(frame);
-    row.append(name);
+  const cover = document.getElementById("s1");
+  if (cover) {
+    const label = document.createElement("p");
+    label.className = "admin-section";
+    label.textContent = "portfolio";
+    slideList.append(label, slideRow(cover, []));
+  }
+  SECTIONS.forEach((name) => {
+    const items = frames().filter((frame) => frame.id !== "s1" && frame.dataset.section === name);
+    const label = document.createElement("p");
+    label.className = "admin-section";
+    label.textContent = name;
+    slideList.append(label);
+    items.forEach((frame) => slideList.append(slideRow(frame, items)));
+  });
+}
+
+function slideRow(frame, siblings) {
+  const row = document.createElement("div");
+  row.className = `admin-slide${frame.hidden ? " is-hidden" : ""}`;
+  const name = document.createElement("strong");
+  name.textContent = slideName(frame);
+  row.append(name);
+  if (frame.id !== "s1") {
+    const section = document.createElement("select");
+    section.setAttribute("aria-label", "Раздел");
+    SECTIONS.forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item;
+      option.textContent = item;
+      option.selected = frame.dataset.section === item;
+      section.append(option);
+    });
+    section.addEventListener("change", () => setSection(frame.id, section.value));
+    const index = siblings.findIndex((item) => item.id === frame.id);
     const up = document.createElement("button");
     up.type = "button";
     up.textContent = "вверх";
-    up.disabled = index === 0;
+    up.disabled = index <= 0;
     up.addEventListener("click", () => moveFrame(frame.id, -1));
     const down = document.createElement("button");
     down.type = "button";
     down.textContent = "вниз";
-    down.disabled = index === all.length - 1;
+    down.disabled = index === siblings.length - 1;
     down.addEventListener("click", () => moveFrame(frame.id, 1));
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.textContent = "править";
-    edit.addEventListener("click", () => openEditor(frame.id));
-    const hide = document.createElement("button");
-    hide.type = "button";
-    hide.textContent = frame.hidden ? "показать" : "скрыть";
-    hide.addEventListener("click", () => toggleHidden(frame.id));
-    row.append(up, down, edit, hide);
-    if (frame.dataset.custom === "1") {
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.textContent = "удалить";
-      remove.addEventListener("click", () => removeFrame(frame.id));
-      row.append(remove);
-    }
-    slideList.append(row);
-  });
+    row.append(section, up, down);
+  }
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.textContent = "править";
+  edit.addEventListener("click", () => openEditor(frame.id));
+  const hide = document.createElement("button");
+  hide.type = "button";
+  hide.textContent = frame.hidden ? "показать" : "скрыть";
+  hide.addEventListener("click", () => toggleHidden(frame.id));
+  row.append(edit, hide);
+  if (frame.dataset.custom === "1") {
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "удалить";
+    remove.addEventListener("click", () => removeFrame(frame.id));
+    row.append(remove);
+  }
+  return row;
 }
 
 async function moveFrame(id, delta) {
-  const all = frames();
-  const index = all.findIndex((frame) => frame.id === id);
+  const frame = document.getElementById(id);
+  const siblings = frames().filter((item) => item.dataset.section === frame.dataset.section);
+  const index = siblings.findIndex((item) => item.id === id);
   const next = index + delta;
-  if (next < 0 || next >= all.length) return;
-  if (delta < 0) all[next].before(all[index]);
-  else all[next].after(all[index]);
+  if (next < 0 || next >= siblings.length) return;
+  const order = frames().map((item) => item.id);
+  const target = siblings[next].id;
+  order.splice(order.indexOf(id), 1);
+  const at = order.indexOf(target);
+  order.splice(delta < 0 ? at : at + 1, 0, id);
+  arrangeSections(order);
+  try {
+    await savePortfolio();
+    renderBoard();
+    showError(desk, "");
+  } catch (error) {
+    showError(desk, error.message);
+  }
+}
+
+async function setSection(id, section) {
+  const frame = document.getElementById(id);
+  if (!SECTIONS.includes(section) || frame.dataset.section === section) return;
+  frame.dataset.section = section;
+  const order = [];
+  let placed = false;
+  frames().forEach((item) => {
+    if (item.id === id) return;
+    order.push(item.id);
+    const later = frames().some((other) => other.id !== id && other.dataset.section === section && order.indexOf(other.id) === -1);
+    if (!later && !placed) {
+      order.push(id);
+      placed = true;
+    }
+  });
+  if (!placed) order.push(id);
+  arrangeSections(order);
   try {
     await savePortfolio();
     renderBoard();
@@ -446,14 +618,19 @@ async function removeFrame(id) {
 function openEditor(id) {
   const frame = document.getElementById(id);
   editingId = id;
-  const locked = Boolean(frame.querySelector(".clip-crop"));
-  const items = locked ? null : (mediaItems(frame) || []).map(serializeMedia);
+  const clip = clipData(frame);
+  const ownClip = Boolean(clip) && frame.dataset.custom === "1";
+  const items = clip ? null : (mediaItems(frame) || []).map(serializeMedia);
   const layout = layoutOf(frame);
   editBox.hidden = false;
   editBox.innerHTML = `
     <p class="admin-note">${escapeHtml(slideName(frame))}</p>
     <label>Заголовок, каждая строка отдельно<textarea name="title" rows="2">${escapeHtml(titleLines(frame).join("\n"))}</textarea></label>
     ${frame.id === "s1" ? "" : `<label>Подписи, каждая с новой строки<textarea name="lines" rows="6">${escapeHtml(creditLines(frame).join("\n"))}</textarea></label>`}
+    ${ownClip ? `<label>Ссылка на YouTube<input name="youtube" value="${escapeHtml(clip.youtube)}" required /></label>
+    <label>Обрезка полей<select name="inset">${insetOptions(clip.inset)}</select></label>
+    <label>Заменить видео<input type="file" name="video" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.m4v" /></label>
+    <p class="admin-note">Ролик включается со звуком. Нажатие открывает YouTube.</p>` : ""}
     ${items ? `<label>Расположение фото
       <select name="layout">
         <option value="carousel">Карусель, по две</option>
@@ -464,7 +641,8 @@ function openEditor(id) {
       </select>
     </label>
     <div class="admin-photos"></div>
-    <label>Добавить фото<input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/gif" multiple /></label>` : `<p class="admin-note">На этом слайде ролик не переставляется. Можно поменять заголовок и подписи.</p>`}
+    <label>Добавить фото<input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/gif" multiple /></label>` : ""}
+    ${clip && !ownClip ? `<p class="admin-note">На этом слайде ролик не переставляется. Можно поменять заголовок и подписи.</p>` : ""}
     <div class="admin-actions">
       <button type="button" class="save-edit">Сохранить слайд</button>
       <button type="button" class="close-edit">Закрыть</button>
@@ -549,6 +727,22 @@ function openEditor(id) {
       setTitle(frame, editBox.querySelector("[name=title]").value.split("\n"));
       const linesInput = editBox.querySelector("[name=lines]");
       if (linesInput) setCredits(frame, linesInput.value.split("\n"));
+      if (ownClip) {
+        const youtube = editBox.querySelector("[name=youtube]").value.trim();
+        if (!youtubeOk(youtube)) throw new Error("Нужна ссылка на YouTube");
+        const file = editBox.querySelector("[name=video]").files[0];
+        let src = clip.src;
+        if (file) {
+          assertVideoFile(file);
+          const uploaded = await fileToPayload(file);
+          src = uploaded.url;
+        }
+        applyClip(frame, {
+          src,
+          youtube,
+          inset: Number(editBox.querySelector("[name=inset]").value),
+        });
+      }
       if (draft) {
         const files = [...(editBox.querySelector("[name=files]").files || [])];
         for (const file of files) {
@@ -603,29 +797,51 @@ async function fileToPayload(file) {
 function openNewSlide() {
   editingId = "new";
   editBox.hidden = false;
-  const options = frames().map((frame) => `<option value="${escapeHtml(frame.id)}">${escapeHtml(slideName(frame))}</option>`).join("");
   editBox.innerHTML = `
     <p class="admin-note">Новый слайд</p>
-    <label>Заголовок, каждая строка отдельно<textarea name="title" rows="2" required></textarea></label>
-    <label>Подписи, каждая с новой строки<textarea name="lines" rows="5"></textarea></label>
-    <label>Расположение фото
-      <select name="layout">
-        <option value="carousel">Карусель, по две</option>
-        <option value="row1">Одно крупное</option>
-        <option value="row2">Два в ряд</option>
-        <option value="row3">Три в ряд</option>
-        <option value="row4">Сетка 2×2</option>
+    <label>Раздел
+      <select name="section">
+        <option value="fashion">fashion</option>
+        <option value="music">music</option>
+        <option value="commercials">commercials</option>
       </select>
     </label>
-    <label>Фото<input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/gif" multiple /></label>
-    <label>Поставить после
-      <select name="after"><option value="end">В конец</option>${options}</select>
+    <label>Тип
+      <select name="kind">
+        <option value="photos">Фото</option>
+        <option value="clip">Клип</option>
+      </select>
     </label>
+    <label>Заголовок, каждая строка отдельно<textarea name="title" rows="2" required></textarea></label>
+    <label>Подписи, каждая с новой строки<textarea name="lines" rows="5"></textarea></label>
+    <div class="kind-photos">
+      <label>Расположение фото
+        <select name="layout">
+          <option value="carousel">Карусель, по две</option>
+          <option value="row1">Одно крупное</option>
+          <option value="row2">Два в ряд</option>
+          <option value="row3">Три в ряд</option>
+          <option value="row4">Сетка 2×2</option>
+        </select>
+      </label>
+      <label>Фото<input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/gif" multiple /></label>
+    </div>
+    <div class="kind-clip" hidden>
+      <label>Видео<input type="file" name="video" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,.m4v" /></label>
+      <label>Ссылка на YouTube<input name="youtube" placeholder="https://youtu.be/..." /></label>
+      <label>Обрезка полей<select name="inset">${insetOptions(0.094)}</select></label>
+      <p class="admin-note">Ролик начнётся со звуком. Нажатие откроет YouTube. Обрезка убирает размытые поля по бокам.</p>
+    </div>
     <div class="admin-actions">
       <button type="button" class="save-edit">Добавить</button>
       <button type="button" class="close-edit">Закрыть</button>
     </div>
   `;
+  editBox.querySelector("[name=kind]").addEventListener("change", (event) => {
+    const clip = event.target.value === "clip";
+    editBox.querySelector(".kind-photos").hidden = clip;
+    editBox.querySelector(".kind-clip").hidden = !clip;
+  });
   editBox.querySelector(".close-edit").addEventListener("click", () => {
     editingId = null;
     editBox.hidden = true;
@@ -638,25 +854,46 @@ function openNewSlide() {
       const title = editBox.querySelector("[name=title]").value.split("\n").map((line) => line.trim()).filter(Boolean);
       if (!title.length) throw new Error("Нужен заголовок");
       const lines = editBox.querySelector("[name=lines]").value.split("\n");
-      const files = [...(editBox.querySelector("[name=files]").files || [])];
-      if (files.length > 24) throw new Error("На слайде не больше 24 фото");
-      const images = [];
-      for (const file of files) {
+      const clipKind = editBox.querySelector("[name=kind]").value === "clip";
+      let page;
+      if (clipKind) {
+        const file = editBox.querySelector("[name=video]").files[0];
+        if (!file) throw new Error("Добавьте видео");
+        assertVideoFile(file);
+        const youtube = editBox.querySelector("[name=youtube]").value.trim();
+        if (!youtubeOk(youtube)) throw new Error("Нужна ссылка на YouTube");
         const uploaded = await fileToPayload(file);
-        images.push(uploaded.url);
+        page = {
+          id: newPageId(),
+          title,
+          lines,
+          images: [],
+          layout: "clip",
+          clip: {
+            src: uploaded.url,
+            youtube,
+            inset: Number(editBox.querySelector("[name=inset]").value),
+          },
+        };
+      } else {
+        const files = [...(editBox.querySelector("[name=files]").files || [])];
+        if (files.length > 24) throw new Error("На слайде не больше 24 фото");
+        const images = [];
+        for (const file of files) {
+          const uploaded = await fileToPayload(file);
+          images.push(uploaded.url);
+        }
+        page = {
+          id: newPageId(),
+          title,
+          lines,
+          images,
+          layout: images.length ? editBox.querySelector("[name=layout]").value : "text",
+        };
       }
-      const page = {
-        id: [...crypto.getRandomValues(new Uint8Array(8))].map((byte) => byte.toString(16).padStart(2, "0")).join(""),
-        title,
-        lines,
-        images,
-        layout: images.length ? editBox.querySelector("[name=layout]").value : "text",
-      };
+      page.section = editBox.querySelector("[name=section]").value;
       const section = renderCustom(page);
-      const after = editBox.querySelector("[name=after]").value;
-      const anchor = after !== "end" ? document.getElementById(after) : null;
-      if (anchor) anchor.after(section);
-      else document.querySelector("main").append(section);
+      document.querySelector("main").append(section);
       await savePortfolio();
       editingId = null;
       editBox.hidden = true;
