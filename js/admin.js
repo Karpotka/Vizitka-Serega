@@ -386,6 +386,7 @@ function applyPortfolio(data) {
     frame.hidden = hidden.has(frame.id);
   });
   syncCoverLinks();
+  window.portfolio?.openHash();
   window.portfolio?.fitText();
   window.portfolio?.updateCount();
 }
@@ -927,6 +928,9 @@ function showView(name) {
   lockAccount();
   if (name === "career") career.scrollTop = 0;
   if (name === "home") {
+    history.replaceState(null, "", location.pathname + location.search);
+    window.portfolio?.filterSection(null);
+    window.portfolio?.updateCount();
     window.portfolio?.getFrames()[0]?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   if (name === "account") loginForm.querySelector("input")?.focus();

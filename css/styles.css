@@ -1136,3 +1136,9 @@ body.view-account .pager {
     max-width: 94%;
   }
 }
+
+/* Keep category filtering separate from pages hidden by the editor. */
+.frame[hidden],
+.frame.outside-section {
+  display: none;
+}

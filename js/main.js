@@ -1,9 +1,16 @@
 const count = document.querySelector("#count");
-const phoneQuery = window.matchMedia("(max-width: 820px)");
+let activeSection = null;
+
+function filterSection(section) {
+  activeSection = section || null;
+  document.querySelectorAll("main .frame").forEach((frame) => {
+    frame.classList.toggle("outside-section", Boolean(activeSection && frame.id !== "s1" && frame.dataset.section !== activeSection));
+  });
+}
 let audioUnlocked = !window.matchMedia("(pointer: coarse)").matches;
 
 function getFrames() {
-  return [...document.querySelectorAll("main .frame:not([hidden])")];
+  return [...document.querySelectorAll("main .frame:not([hidden]):not(.outside-section)")];
 }
 
 function currentIndex() {
@@ -36,6 +43,8 @@ function syncImages() {
 function updateCount() {
   const frames = getFrames();
   count.textContent = `${Math.min(currentIndex() + 1, frames.length)} / ${frames.length}`;
+  document.querySelector("#prev").disabled = currentIndex() === 0;
+  document.querySelector("#next").disabled = currentIndex() >= frames.length - 1;
   syncImages();
   syncVideos();
 }
@@ -49,6 +58,7 @@ function releaseVideo(video) {
 }
 
 function syncVideos() {
+  if (document.hidden) return;
   const frames = getFrames();
   const index = currentIndex();
   const active = frames[index];
@@ -60,7 +70,7 @@ function syncVideos() {
     const carousel = video.closest(".carousel");
     const visibleItem = !carousel || video.classList.contains("is-active");
     const onScreen = Boolean(active && frame === active && visibleItem);
-    const keep = onScreen || (!phoneQuery.matches && live && visibleItem && Math.abs(frameIndex - index) <= 1);
+    const keep = frameIndex >= 0 && visibleItem && Math.abs(frameIndex - index) <= 1;
     if (!keep) {
       video.muted = true;
       delete video.dataset.hold;
@@ -69,11 +79,13 @@ function syncVideos() {
       return;
     }
     if (video.dataset.src && video.getAttribute("src") !== video.dataset.src) {
-      video.preload = "auto";
+      video.preload = onScreen ? "auto" : "metadata";
       video.src = video.dataset.src;
     }
+    video.preload = onScreen ? "auto" : "metadata";
     if (video.readyState >= 2) video.classList.add("is-ready");
     if (!onScreen) {
+      video.muted = true;
       video.pause();
       return;
     }
@@ -96,7 +108,7 @@ function syncVideos() {
 function go(index) {
   const frames = getFrames();
   const next = Math.max(0, Math.min(frames.length - 1, index));
-  frames[next].scrollIntoView({ behavior: "smooth", block: "start" });
+  frames[next]?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function fitText() {
@@ -240,10 +252,30 @@ document.addEventListener("click", (event) => {
 function openHash() {
   const id = location.hash.replace("#", "");
   const frame = id && document.getElementById(id);
-  if (frame) frame.scrollIntoView({ block: "start" });
+  if (frame && frame.matches("main .frame") && !frame.hidden) {
+    filterSection(frame.dataset.section);
+    frame.scrollIntoView({ block: "start" });
+    updateCount();
+  } else if (!id) {
+    filterSection(null);
+    window.scrollTo(0, 0);
+    updateCount();
+  }
 }
 
-window.addEventListener("scroll", updateCount, { passive: true });
+let scrollPending = false;
+window.addEventListener("scroll", () => {
+  if (scrollPending) return;
+  scrollPending = true;
+  requestAnimationFrame(() => {
+    scrollPending = false;
+    updateCount();
+  });
+}, { passive: true });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) document.querySelectorAll("main video").forEach((video) => video.pause());
+  else syncVideos();
+});
 window.addEventListener("resize", fitText);
 window.addEventListener("hashchange", openHash);
 window.addEventListener("load", () => {
@@ -251,7 +283,7 @@ window.addEventListener("load", () => {
   openHash();
   updateCount();
 });
-window.portfolio = { getFrames, fitText, updateCount, go, bindCarousel };
+window.portfolio = { getFrames, fitText, updateCount, go, bindCarousel, openHash, filterSection };
 fitText();
 openHash();
 updateCount();

@@ -243,22 +243,38 @@ async function savePortfolio(request) {
   return json(200, portfolio);
 }
 
-async function sendFile(path) {
+async function sendFile(path, request) {
   const data = await store().get(`file/${path}`, { type: "arrayBuffer" });
   if (!data) return new Response("Не найдено", { status: 404 });
   const ext = (path.match(/\.[A-Za-z0-9]+$/) || [""])[0].toLowerCase();
-  return new Response(data, {
-    headers: {
-      "content-type": TYPES[ext] || "application/octet-stream",
-      "cache-control": "public, max-age=31536000",
-    },
-  });
+  const size = data.byteLength;
+  const headers = {
+    "content-type": TYPES[ext] || "application/octet-stream",
+    "cache-control": "public, max-age=31536000",
+    "accept-ranges": "bytes",
+    "content-length": String(size),
+  };
+  const range = request.headers.get("range");
+  if (range) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+    if (match && (match[1] || match[2])) {
+      const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+      const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+      if (start >= size || start > end) {
+        return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
+      }
+      headers["content-range"] = `bytes ${start}-${end}/${size}`;
+      headers["content-length"] = String(end - start + 1);
+      return new Response(request.method === "HEAD" ? null : data.slice(start, end + 1), { status: 206, headers });
+    }
+  }
+  return new Response(request.method === "HEAD" ? null : data, { headers });
 }
 
 export default async (request) => {
   try {
     const path = route(request);
-    if (path.startsWith("/assets/uploads/")) return sendFile(path.replace(/^\//, ""));
+    if (path.startsWith("/assets/uploads/")) return sendFile(path.replace(/^\//, ""), request);
     if (request.method === "POST" && path.endsWith("/login")) return login(request);
     if (request.method === "POST" && path.endsWith("/upload")) return upload(request);
     if (request.method === "GET" && path.endsWith("/portfolio")) return json(200, await readPortfolio());
